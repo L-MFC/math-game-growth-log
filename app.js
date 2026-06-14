@@ -1,6 +1,8 @@
 const STORAGE_KEY = "mathGameGrowthRecords.v1";
 const STAGES_KEY = "mathGameGrowthStages.v1";
 const INITIALIZED_KEY = "mathGameGrowthInitialized.v1";
+const SEED_VERSION_KEY = "mathGameGrowthSeedVersion.v1";
+const DATA_SEED_VERSION = "2026-06-scores";
 
 const DEFAULT_STAGES = [
   "3-2",
@@ -24,7 +26,34 @@ const LEGACY_DEFAULT_STAGES = ["ステージ1", "ステージ2", "ステージ3"
 const UNASSIGNED_STAGE = "ステージ未記録";
 const SEED_TIMESTAMP = "2026-06-14T00:00:00.000Z";
 
-const INITIAL_RECORDS = [];
+const INITIAL_RECORDS = [
+  { id: "seed-practice-2026-06-01", date: "2026-06-01", mode: "practice", stage: UNASSIGNED_STAGE, score: 3300 },
+  { id: "seed-practice-2026-06-02", date: "2026-06-02", mode: "practice", stage: UNASSIGNED_STAGE, score: 2700 },
+  { id: "seed-practice-2026-06-03", date: "2026-06-03", mode: "practice", stage: UNASSIGNED_STAGE, score: 1200 },
+  { id: "seed-practice-2026-06-04", date: "2026-06-04", mode: "practice", stage: UNASSIGNED_STAGE, score: 1200 },
+  { id: "seed-practice-2026-06-08", date: "2026-06-08", mode: "practice", stage: UNASSIGNED_STAGE, score: 1600 },
+  { id: "seed-practice-2026-06-09", date: "2026-06-09", mode: "practice", stage: UNASSIGNED_STAGE, score: 2700 },
+  { id: "seed-practice-2026-06-10", date: "2026-06-10", mode: "practice", stage: UNASSIGNED_STAGE, score: 2300 },
+  { id: "seed-practice-2026-06-11", date: "2026-06-11", mode: "practice", stage: UNASSIGNED_STAGE, score: 4700 },
+  { id: "seed-practice-2026-06-12", date: "2026-06-12", mode: "practice", stage: UNASSIGNED_STAGE, score: 2600 },
+  { id: "seed-practice-2026-06-13", date: "2026-06-13", mode: "practice", stage: UNASSIGNED_STAGE, score: 3500 },
+  { id: "seed-challenge-2026-06-01", date: "2026-06-01", mode: "challenge", stage: "", score: 20200 },
+  { id: "seed-challenge-2026-06-02", date: "2026-06-02", mode: "challenge", stage: "", score: 9500 },
+  { id: "seed-challenge-2026-06-03", date: "2026-06-03", mode: "challenge", stage: "", score: 17800 },
+  { id: "seed-challenge-2026-06-04", date: "2026-06-04", mode: "challenge", stage: "", score: 9800 },
+  { id: "seed-challenge-2026-06-08", date: "2026-06-08", mode: "challenge", stage: "", score: 5600 },
+  { id: "seed-challenge-2026-06-09", date: "2026-06-09", mode: "challenge", stage: "", score: 15000 },
+  { id: "seed-challenge-2026-06-10", date: "2026-06-10", mode: "challenge", stage: "", score: 17100 },
+  { id: "seed-challenge-2026-06-11", date: "2026-06-11", mode: "challenge", stage: "", score: 15300 },
+  { id: "seed-challenge-2026-06-12", date: "2026-06-12", mode: "challenge", stage: "", score: 7200 },
+  { id: "seed-challenge-2026-06-13", date: "2026-06-13", mode: "challenge", stage: "", score: 16200 },
+  { id: "seed-shooting-2026-06-01", date: "2026-06-01", mode: "shooting", stage: "", score: 5 },
+  { id: "seed-shooting-2026-06-02", date: "2026-06-02", mode: "shooting", stage: "", score: 2 },
+  { id: "seed-shooting-2026-06-03", date: "2026-06-03", mode: "shooting", stage: "", score: 2 },
+  { id: "seed-shooting-2026-06-04", date: "2026-06-04", mode: "shooting", stage: "", score: 5 },
+  { id: "seed-shooting-2026-06-10", date: "2026-06-10", mode: "shooting", stage: "", score: 5 },
+  { id: "seed-shooting-2026-06-12", date: "2026-06-12", mode: "shooting", stage: "", score: 2 },
+];
 
 const MODE_LABELS = {
   practice: "練習",
@@ -119,11 +148,19 @@ function loadState() {
     const savedRecords = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     const savedStages = JSON.parse(localStorage.getItem(STAGES_KEY) || "[]");
     const hasInitialized = localStorage.getItem(INITIALIZED_KEY) === "true";
+    const appliedSeedVersion = localStorage.getItem(SEED_VERSION_KEY);
     state.records = Array.isArray(savedRecords) ? savedRecords.filter(isValidRecord) : [];
 
     if (!hasInitialized && !state.records.length) {
-      state.records = createInitialRecords();
+      state.records = mergeInitialRecords(state.records);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+      localStorage.setItem(INITIALIZED_KEY, "true");
+    }
+
+    if (appliedSeedVersion !== DATA_SEED_VERSION) {
+      state.records = mergeInitialRecords(state.records);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+      localStorage.setItem(SEED_VERSION_KEY, DATA_SEED_VERSION);
       localStorage.setItem(INITIALIZED_KEY, "true");
     }
 
@@ -144,6 +181,7 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
   localStorage.setItem(STAGES_KEY, JSON.stringify(state.stages));
   localStorage.setItem(INITIALIZED_KEY, "true");
+  localStorage.setItem(SEED_VERSION_KEY, DATA_SEED_VERSION);
   renderStorageStatus();
 }
 
@@ -154,6 +192,12 @@ function createInitialRecords() {
     createdAt: SEED_TIMESTAMP,
     updatedAt: SEED_TIMESTAMP,
   }));
+}
+
+function mergeInitialRecords(records) {
+  const existingIds = new Set(records.map((record) => record.id));
+  const missingRecords = createInitialRecords().filter((record) => !existingIds.has(record.id));
+  return [...records, ...missingRecords];
 }
 
 function bindEvents() {
