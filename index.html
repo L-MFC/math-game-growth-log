@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>計算ゲーム成長ログ</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Daily Math Game Tracker</p>
+          <h1>計算ゲーム成長ログ</h1>
+        </div>
+        <div class="storage-status" id="storageStatus">保存先: この端末</div>
+      </header>
+
+      <main class="workspace">
+        <section class="entry-panel" aria-labelledby="entryTitle">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Input</p>
+              <h2 id="entryTitle">今日の記録</h2>
+            </div>
+            <button class="icon-button" type="button" id="resetFormButton" title="入力をリセット" aria-label="入力をリセット">
+              ↺
+            </button>
+          </div>
+
+          <form id="scoreForm" class="score-form">
+            <label class="field">
+              <span>日付</span>
+              <input id="recordDate" name="date" type="date" required />
+            </label>
+
+            <fieldset class="mode-field">
+              <legend>モード</legend>
+              <div class="segmented-control" role="radiogroup" aria-label="記録するモード">
+                <label>
+                  <input type="radio" name="mode" value="practice" checked />
+                  <span>練習</span>
+                </label>
+                <label>
+                  <input type="radio" name="mode" value="challenge" />
+                  <span>挑戦</span>
+                </label>
+                <label>
+                  <input type="radio" name="mode" value="shooting" />
+                  <span>シューティング</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field-group" id="stageGroup">
+              <label class="field">
+                <span>ステージ</span>
+                <select id="stageSelect" name="stage"></select>
+              </label>
+              <div class="add-stage-row">
+                <input id="newStageName" type="text" placeholder="新しいステージ名" maxlength="24" />
+                <button class="secondary-button" type="button" id="addStageButton">追加</button>
+              </div>
+            </div>
+
+            <label class="field" id="scoreGroup">
+              <span>スコア</span>
+              <input id="scoreInput" name="score" type="number" min="0" step="1" inputmode="decimal" placeholder="例: 82" />
+            </label>
+
+            <fieldset class="shooting-field hidden" id="shootingGroup">
+              <legend>シューティング到達レベル</legend>
+              <div class="shooting-options">
+                <label>
+                  <input type="radio" name="shootingLevel" value="0.5" checked />
+                  <span>
+                    <strong>0.5</strong>
+                    ボス戦に行けた
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="shootingLevel" value="1" />
+                  <span>
+                    <strong>1</strong>
+                    ボスに1回攻撃
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="shootingLevel" value="2" />
+                  <span>
+                    <strong>2</strong>
+                    ボスに2回攻撃
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="shootingLevel" value="3" />
+                  <span>
+                    <strong>3</strong>
+                    ボスに3回攻撃
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="shootingLevel" value="4" />
+                  <span>
+                    <strong>4</strong>
+                    ボスに4回攻撃
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="shootingLevel" value="5" />
+                  <span>
+                    <strong>5</strong>
+                    ボスに5回攻撃
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <label class="field">
+              <span>メモ</span>
+              <textarea id="noteInput" rows="3" maxlength="120" placeholder="気づいたことを短く"></textarea>
+            </label>
+
+            <button class="primary-button" type="submit" id="saveButton">記録する</button>
+          </form>
+        </section>
+
+        <section class="dashboard" aria-label="集計">
+          <div class="filter-bar">
+            <label>
+              <span>表示モード</span>
+              <select id="modeFilter">
+                <option value="all">すべて</option>
+                <option value="practice">練習</option>
+                <option value="challenge">挑戦</option>
+                <option value="shooting">シューティング</option>
+              </select>
+            </label>
+            <label id="stageFilterWrap">
+              <span>練習ステージ</span>
+              <select id="stageFilter"></select>
+            </label>
+            <label>
+              <span>期間</span>
+              <select id="rangeFilter">
+                <option value="30">直近30日</option>
+                <option value="90">直近90日</option>
+                <option value="all">全期間</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="stats-grid" id="statsGrid" aria-live="polite"></div>
+
+          <div class="chart-section">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">Trend</p>
+                <h2>日々のスコア</h2>
+              </div>
+              <div class="chart-legend" id="chartLegend"></div>
+            </div>
+            <canvas id="scoreChart" width="960" height="360" aria-label="日々のスコアグラフ"></canvas>
+            <p class="empty-state hidden" id="chartEmpty">記録を追加すると、ここにグラフが表示されます。</p>
+          </div>
+
+          <div class="analysis-grid">
+            <section class="summary-block" aria-labelledby="stageAverageTitle">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Practice</p>
+                  <h2 id="stageAverageTitle">ステージ別平均</h2>
+                </div>
+              </div>
+              <div id="stageAverageList" class="average-list"></div>
+            </section>
+
+            <section class="summary-block" aria-labelledby="modeAverageTitle">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Modes</p>
+                  <h2 id="modeAverageTitle">モード別平均</h2>
+                </div>
+              </div>
+              <div id="modeAverageList" class="average-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="history-section" aria-labelledby="historyTitle">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">History</p>
+              <h2 id="historyTitle">記録一覧</h2>
+            </div>
+            <div class="action-row">
+              <button class="secondary-button" type="button" id="exportButton">書き出し</button>
+              <label class="secondary-button import-button" for="importInput">読み込み</label>
+              <input id="importInput" type="file" accept="application/json" />
+              <button class="danger-button" type="button" id="clearDataButton">全削除</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>日付</th>
+                  <th>モード</th>
+                  <th>ステージ / レベル</th>
+                  <th>スコア</th>
+                  <th>メモ</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+          <p class="empty-state hidden" id="historyEmpty">まだ記録がありません。</p>
+        </section>
+      </main>
+    </div>
+
+    <template id="statCardTemplate">
+      <article class="stat-card">
+        <span class="stat-label"></span>
+        <strong class="stat-value"></strong>
+        <small class="stat-detail"></small>
+      </article>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
